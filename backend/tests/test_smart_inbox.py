@@ -1,5 +1,5 @@
 """«Bimi пропонує»: категорії з історії (назва + сума), MCC і відомих мереж; групове підтвердження."""
-from app import models
+from app import crud, models
 from app.services import smart
 from tests.conftest import BOT_HEADERS, client, make_tx
 
@@ -203,3 +203,11 @@ def test_family_transfer_pair_with_sender_fee(db, seeded):
     got = make_tx(db, fam.id, vadym.id, pend, 700, "Поповнення", title="❓ Від: Анна Казанець", date=_d(2026, 9, 22))
     s = smart.Brain(db, fam.id).suggest(sent)
     assert s["source"] == "family" and s["pair_id"] == got.id and "комісія 28 ₴" in s["reason"]
+
+
+def test_edit_with_old_title_drops_pending_marker(db, seeded):
+    # the app's edit form sends the title back unchanged — the ❓ must still go once a category is set
+    fid, uid = seeded["family"].id, seeded["admin"].id
+    tx = make_tx(db, fid, uid, seeded["cats"]["Очікує"].id, 118, "Витрати", title="❓ NOVUS", account="Монобанк")
+    out = crud.update_transaction(db, tx.id, {"category_id": seeded["cats"]["Продукти"].id, "title": "❓ NOVUS"})
+    assert out.title == "NOVUS"

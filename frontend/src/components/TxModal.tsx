@@ -5,6 +5,7 @@ import { Transaction, Category, CURRENCIES, cleanCatName } from '../types';
 import { parseNum, todayIso } from '../format';
 import { confirmAsync, haptic } from '../tg';
 import { Button, Chips, Field, Segmented, Sheet, Switch } from '../ui';
+import { catIcon } from './TransactionCard';
 
 type TxType = 'Витрати' | 'Поповнення';
 
@@ -26,7 +27,7 @@ export default function TxModal({
 }) {
   const [txType, setTxType] = useState<TxType>((editingTx?.type as TxType) || initialType);
   const [amount, setAmount] = useState(editingTx ? String(editingTx.amount) : '');
-  const [title, setTitle] = useState(editingTx?.title || '');
+  const [title, setTitle] = useState((editingTx?.title || '').replace(/^❓\s*/, ''));
   const [date, setDate] = useState(editingTx?.date || todayIso());
   const [categoryId, setCategoryId] = useState<number | null>(editingTx?.category_id || null);
   const [note, setNote] = useState(editingTx?.note || '');
@@ -44,7 +45,7 @@ export default function TxModal({
     .map((c, i) => ({ c, i })).sort((a, b) => Number(service(a.c)) - Number(service(b.c))
       || (refund ? (refundUsage[b.c.id] || 0) - (refundUsage[a.c.id] || 0) : 0) || (usage[b.c.id] || 0) - (usage[a.c.id] || 0) || a.i - b.i)
     .map(x => x.c);
-  const TOP = 8;
+  const TOP = 12;  // 3 rows of the 4-column grid
   const shown = allCats || filtered.length <= TOP + 1 ? filtered
     : [...filtered.slice(0, TOP), ...filtered.slice(TOP).filter(c => c.id === categoryId)];
   const amountNum = parseNum(amount);
@@ -107,7 +108,15 @@ export default function TxModal({
         </div>
       )}
       <Field label={refund ? 'За що повернули' : 'Категорія'}>
-        <Chips value={categoryId} onChange={setCategoryId} options={shown.map(c => ({ value: c.id, label: c.name }))} />
+        <div className="catgrid">
+          {shown.map(c => (
+            <button key={c.id} className={`catgrid__item ${c.id === categoryId ? 'catgrid__item--on' : ''}`}
+              onClick={() => { haptic('select'); setCategoryId(c.id); }}>
+              <span className="catgrid__icon">{catIcon(c)}</span>
+              <span className="catgrid__name">{cleanCatName(c.name)}</span>
+            </button>
+          ))}
+        </div>
         {shown.length < filtered.length && (
           <button className="link" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={() => setAllCats(true)}>Усі категорії ({filtered.length}) ›</button>
         )}

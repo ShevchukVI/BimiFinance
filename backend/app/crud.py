@@ -314,8 +314,8 @@ def update_transaction(db: Session, tx_id: int, payload: dict):
         for f in _IMMUTABLE_TX_FIELDS:
             payload.pop(f, None)
         if payload.get("category_id") is not None:
-            if payload.get("title") is None:
-                payload["title"] = _clean_pending_title(tx.title)
+            # the app sends the old title back with the edit → clean whichever title we end up with
+            payload["title"] = _clean_pending_title(payload.get("title") or tx.title)
         if "date" in payload:
             payload["date"] = _coerce_date(payload["date"])
         for key, value in payload.items(): setattr(tx, key, value)
@@ -331,8 +331,7 @@ def update_tx_by_mono(db: Session, mono_id: str, payload: dict):
     for f in _IMMUTABLE_TX_FIELDS:
         payload.pop(f, None)
     if payload.get("category_id") is not None:
-        if payload.get("title") is None:
-            payload["title"] = _clean_pending_title(tx.title)
+        payload["title"] = _clean_pending_title(payload.get("title") or tx.title)
     if "date" in payload:
         payload["date"] = _coerce_date(payload["date"])
     for key, value in payload.items():
