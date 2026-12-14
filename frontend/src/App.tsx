@@ -163,8 +163,11 @@ export default function App() {
   const refreshTransactions = async () => {
     if (!familyId) return;
     try {
-      const r = await api.get(`/families/${familyId}/transactions?skip=0&limit=${LIMIT}`);
-      setTransactions(r.data); setSkip(0); setHasMore(r.data.length >= LIMIT);
+      // reload as many as are already shown — else the list shrinks to the first page and the screen jumps to the top
+      // shortcut: the API caps a page at 500, past that the tail is dropped (rare: 10+ «Показати ще»)
+      const n = Math.min(skip + LIMIT, 500);
+      const r = await api.get(`/families/${familyId}/transactions?skip=0&limit=${n}`);
+      setTransactions(r.data); setSkip(n - LIMIT); setHasMore(r.data.length >= n);
     } catch { /**/ }
   };
 
